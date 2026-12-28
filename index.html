@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noimageindex">
+<title>Hitha, no. 23</title>
+<meta name="theme-color" content="#12060a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2312060a'/%3E%3Cpath d='M16 4c5 7 7 10 7 15a7 7 0 0 1-14 0c0-5 2-8 7-15z' fill='%23f4a22a'/%3E%3C/svg%3E">
+<script>/* the pictures of the cake start their way at once, together with the words */
+window.SOON = {}; for (const k of ["room", "bulbs", "flame", "depth", "turn"]) { const u = `scenes/cake-${innerWidth / innerHeight < .85 ? "tall" : "wide"}-${k}.avif?v=71`; (SOON[u] = fetch(u)).catch(() => {}); }</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..800;1,6..96,400..800&family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="style.css?v=71">
+<script type="importmap">{"imports":{"three":"./lib/three/three.module.min.js","three/addons/":"./lib/three/addons/"}}</script>
+</head>
+<body class="gate early">
+
+<section class="cake" id="cake">
+  <picture><source media="(max-aspect-ratio:85/100)" srcset="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"><img class="still-cake" id="stillCake" src="scenes/cake-dark.webp?v=71" alt="" fetchpriority="high" onload="this.classList.add('on')" onerror="this.classList.remove('on')"></picture>
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <p class="flat" id="flat" aria-hidden="true"></p>
+  <div class="cake-left">
+    <h1 id="cakeTitle" aria-live="polite"></h1>
+    <p id="cakeSub"></p>
+    <p class="hold">Lighting the candles…</p>
+    <div class="cake-btns">
+      <button class="btn" id="blow">Blow out the candles</button>
+      <button class="btn" id="open" hidden></button>
+    </div>
+  </div>
+</section>
+
+<section class="hello" id="hello">
+  <div class="her" id="her"><img id="herPhoto" alt=""><canvas id="herMake" aria-hidden="true"></canvas></div>
+  <div class="balloons" id="balloons" aria-hidden="true"></div>
+  <canvas id="lights" aria-hidden="true"></canvas>
+  <h1 class="sr">Happy birthday, <span class="js-name"></span></h1>
+  <svg id="plan" aria-hidden="true"></svg>
+  <div class="prompt" id="prompt" aria-hidden="true"><span data-say="Make something beautiful for Hitha. It’s her birthday."></span><i></i></div>
+  <ol class="steps" id="steps" aria-hidden="true"><li>Setting the letters</li><li>Placing her picture</li><li>Hanging the lights</li><li>Blowing up the balloons</li><li>A little more gold on her name</li></ol>
+  <div class="ask" id="askBox"><p id="ask">Let me take you out for a nice dinner.</p><div class="answers"><button class="btn" id="toDinner">Yes, let’s go</button><button class="btn no" id="noPlans" type="button" tabindex="-1" aria-hidden="true">No, I’ve got plans</button></div></div>
+</section>
+
+<main>
+  <section class="menu" id="menu" aria-label="Dinner for two">
+    <i class="bare" aria-hidden="true"></i>
+    <canvas id="table" aria-hidden="true"></canvas>
+    <p class="hold">They’re getting our table ready…</p>
+    <button class="eat" id="eat" aria-label="Take a bite"></button>
+    <div class="order">
+      <p id="course"></p><h2 id="dish" aria-live="polite"></h2><p id="dishLine" aria-live="polite"></p>
+      <div class="order-btns"><button class="link" id="nextPlate" hidden>Next plate</button><button class="link" id="onward">One more thing</button><button class="link" id="seconds">Eat it all again</button></div>
+    </div>
+    <div class="sides" id="sides"></div>
+    <span class="held" id="held" aria-hidden="true"></span>
+  </section>
+
+  <section class="minutes wood" id="minutes">
+    <div class="desk" aria-hidden="true"></div>
+    <div class="shots"><img class="drop" id="podium"><img class="drop" id="treePhoto"></div>
+    <div class="paper drop" id="paper">
+      <h2>Minutes of the meeting</h2>
+      <p class="chair">Rotaract District 3192, Bangalore. <span class="js-date"></span>.<br>In the chair: <span class="js-name"></span>, ZRR.</p>
+      <dl id="items"></dl>
+      <div class="vote"><button class="btn" id="aye">Aye</button><p id="verdict" aria-live="polite">All in favour, say aye.</p></div>
+      <p class="count"><i>Ayes</i><span id="ticks"><svg id="tally" viewBox="0 0 276 30" role="img" aria-label="none yet"></svg></span><i>Noes</i><span>none</span></p>
+      <p class="stamp" aria-hidden="true">Carried</p>
+    </div>
+  </section>
+
+  <section class="vara wait" id="vara">
+    <div class="view"><canvas id="sky" aria-hidden="true"></canvas><div id="skyLines"></div><p class="hold">Almost there…</p></div>
+  </section>
+
+  <section class="heart" id="heart">
+    <div id="heartBody"></div>
+  </section>
+
+  <section class="back wood" id="back">
+    <div class="desk" aria-hidden="true"></div>
+    <div class="back-copy">
+      <h2>Happy birthday, <em class="js-name"></em></h2>
+      <p id="closing"></p>
+      <p id="from" class="from"></p>
+      <button class="link" id="again">Try being <span class="js-prev"></span> again</button>
+    </div>
+    <div class="keep"><img class="print drop" id="cafe"><div class="card-wrap drop"><div class="card" id="card">
+      <svg class="guilloche" id="guilloche" viewBox="0 0 600 380" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+      <p class="card-head"><b>Licence to be <span class="js-n"></span></b><span>Republic of Hahahaha</span></p>
+      <div class="card-photo"><img id="licPhoto" alt=""></div>
+      <dl id="licRows"></dl>
+      <div class="card-foot"><p id="licValid"></p><svg id="bars" viewBox="0 0 150 34" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+      <svg class="seal" id="seal" viewBox="-100 -100 200 200" aria-hidden="true"></svg>
+      <div class="sheen" aria-hidden="true"></div>
+    </div></div></div>
+  </section>
+</main>
+<div id="cue" aria-hidden="true"><span>Scroll</span><i></i></div>
+
+<script src="config.js?v=71"></script>
+<script src="photos.js?v=71"></script>
+<script src="scenes/cake.js?v=71"></script>
+<script src="cake.js?v=71"></script>
+<script src="hello.js?v=71"></script>
+<script src="scenes/vara.js?v=71"></script>
+<script src="pavilion.js?v=71"></script>
+<script src="vara.js?v=71"></script>
+<script src="vara3d.js?v=71"></script>
+<script src="scenes/dinner.js?v=71"></script>
+<script src="dinner.js?v=71"></script>
+<script src="minutes.js?v=71"></script>
+<script src="script.js?v=71"></script>
+</body>
+</html>
