@@ -149,10 +149,10 @@ const KEY = "hitha-is-" + AGE;
 const store = { get: () => { try { return localStorage.getItem(KEY); } catch { return null; } }, set: () => { try { localStorage.setItem(KEY, "1"); } catch {} } };
 if (new URLSearchParams(location.search).has("reset")) { try { localStorage.removeItem(KEY); } catch {} }
 let tryAgain = () => {};
-/* the minutes and the licence card are painted once, unseen, while the cake is still being prepared; otherwise the page stutters the first time they come near */
+/* the birthday page, the minutes and the licence card are painted once, unseen, while the cake is still being prepared; otherwise the page stutters the first time they appear */
 const unseen = async () => {
   await cakeIn; await Promise.race([Promise.all([fontsReady, ...["desk.avif", "desk-ink.webp"].map(n => { const i = new Image(); i.src = `scenes/${n}?v=71`; return i.decode(); })]), sleep(1500)]).catch(() => {}); const w = document.createElement("div"); w.className = "unseen"; w.inert = true; for (const s of ["#minutes", "#back"]) { const c = $(s).cloneNode(true); c.querySelectorAll(".drop").forEach(e => e.classList.add("on")); c.querySelectorAll("img").forEach(e => e.removeAttribute("src")); w.append(c); }
-  $("main").append(w); await sleep(320); w.remove();
+  try { w.append(hello.sample()); } catch (e) { console.warn(e); } $("main").append(w); await sleep(320); w.remove();
 };
 async function party() {
   const box = $("#cake"), title = $("#cakeTitle"), sub = $("#cakeSub"), btn = $("#blow"), open = $("#open"), page = document.body.classList, sound = CALM ? () => {} : window.burnSound(), GONE = [`There goes ${AGE - 1}`, ""], NEW = [`Hello, ${AGE}`, "Wish received. No take-backs."];
@@ -187,11 +187,12 @@ $("#again").onclick = () => { scrollTo({ top: 0, behavior: CALM ? "auto" : "smoo
 /* ---------- start ---------- */
 const fonts = l => Promise.race([Promise.all(l.map(f => document.fonts.load(f))), sleep(4000)]).catch(() => {}), fontsFirst = fonts(["500 60px 'Bodoni Moda'", "450 18px 'Instrument Sans'", "600 18px 'Instrument Sans'"]), fontsReady = fontsFirst.then(() => fonts(["italic 500 60px 'Bodoni Moda'"]));
 if ("scrollRestoration" in history) history.scrollRestoration = "manual"; scrollTo(0, 0);
-/* while she is with the cake, the rest of the evening is fetched quietly, one small file at a time and in the order of the evening (the large film never while the page burns) */
+/* while she is with the cake, the rest of the evening is fetched quietly, one small file at a time and in the order of the evening. In sips, because a large file handed over in one piece holds everything up for a moment; the film waits while the page burns and while the birthday page draws itself */
 async function ahead() {
+  const sip = async u => { const wait = async () => { while (/film/.test(u) && !quiet && !document.body.classList.contains("gate")) await sleep(250); }; await wait(); const r = (await fetch(u, { priority: "low" })).body.getReader(); while (!(await r.read()).done) await wait(); };
   if (navigator.connection?.saveData) return; await sleep(1800); const D = window.DINNER, V = window.VARA, film = V && innerWidth > innerHeight * 1.05 ? ["small.avif", "far.webp", "film.bin"] : [];
   const turn = f => ["room", "candle", "depth", "tools", "hand", "chicken", "biryani", "dessert", "bill"].findIndex(k => f.includes(k)), PICTURES = "photos";
-  for (const u of [...[...(D?.files || [])].sort((a, b) => turn(a) - turn(b)).map(f => `scenes/${f}?v=${D.v}`), PICTURES, "scenes/desk.avif?v=71", ...["write.avif", "stamp.avif", "shade.avif", "ink.webp"].map(n => `scenes/desk-${n}?v=71`), ...film.map(f => `scenes/vara-${f}?v=${V.v}`)]) { if (u === PICTURES) { later.forEach(f => f()); continue; } while (/film/.test(u) && document.body.classList.contains("burning")) await sleep(300); try { await (await fetch(u, { priority: "low" })).arrayBuffer(); } catch {} }
+  for (const u of [...[...(D?.files || [])].sort((a, b) => turn(a) - turn(b)).map(f => `scenes/${f}?v=${D.v}`), PICTURES, "scenes/desk.avif?v=71", ...["write.avif", "stamp.avif", "shade.avif", "ink.webp"].map(n => `scenes/desk-${n}?v=71`), ...film.map(f => `scenes/vara-${f}?v=${V.v}`)]) { if (u === PICTURES) { later.forEach(f => f()); continue; } try { await sip(u); } catch {} }
 }
 party().then(ahead); calmly(async () => { const root = $("#menu"), words = () => { root.classList.add("still"); ["course", "dish", "dishLine"].forEach((id, i) => $("#" + id).textContent = C.bill[i]); }, cook = async (first = 0) => { try { window.dinner = await window.makeDinner({ root, C, calm: CALM, whileVisible, first }); } catch (e) { console.warn("Dinner without the table:", e); words(); } };
   seen(root).then(() => sleep(20000)).then(() => { if (!root.classList.contains("set") && !root.classList.contains("still")) { console.warn("Dinner is late"); words(); } });      /* if the food never comes she can still go on; it is served as soon as it is there */

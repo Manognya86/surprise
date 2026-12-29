@@ -89,11 +89,19 @@ window.makeHello = function ({ root, photo, calm, whileVisible, done }) {
     lights(dt * (ended ? 1 : speed), now);
   };
 
+  /* the same page half way through, with one of everything that will be drawn: shown once where nobody sees it, so that the graphics chip has learnt all of it before it matters */
+  const sample = () => {
+    const c = root.cloneNode(true), all = s => c.querySelectorAll(s); c.classList.add("planned", "party", "asked"); all("clipPath").forEach((e, i) => { e.id += "s"; e.firstChild.setAttribute("y", i < 2 ? -380 : -1100); }); all("[clip-path]").forEach(e => e.setAttribute("clip-path", e.getAttribute("clip-path").replace(")", "s)"))); all(".ink").forEach(e => { e.style.strokeDashoffset = .4; }); all(".pts rect,.box").forEach(e => e.classList.add("on")); all("#plan>g[transform]")[2]?.classList.add("gold"); all(".prompt,.steps").forEach(e => e.classList.add("on")); all(".prompt span").forEach(e => { e.textContent = TEXT; }); all(".steps li").forEach((e, i) => { if (i < 2) e.classList.add(i ? "now" : "ok"); }); all(".hand").forEach((e, i) => { e.style.opacity = 1; e.style.transform = `translate(${150 + i * 210}px,${H * .4 + .5}px)`; });
+    const l = c.querySelector("#lights"), x = l.getContext("2d"); l.width = cv.width; l.height = cv.height; x.strokeStyle = "rgba(246,239,226,.2)"; x.lineWidth = 1.1; x.beginPath(); for (let i = 0; i < 9; i++) x.lineTo(i * W / 8, 60 + i % 2 * 20); x.stroke(); x.fillStyle = PAPER[0]; x.beginPath(); x.arc(90, 90, 3, 0, TAU); x.fill(); x.globalCompositeOperation = "lighter"; x.globalAlpha = .5; x.drawImage(halo, 120, 120, 60, 60); x.drawImage(core, 200, 120, 10, 10); x.globalCompositeOperation = "source-over"; x.setTransform(.8, .6, -.6, .8, 260, 200); x.fillRect(-4, -2, 8, 5); x.beginPath(); x.arc(20, 0, 4, 0, TAU); x.fill();
+    const h = c.querySelector("#her"), m = c.querySelector("#herMake"); if (h && m) { h.classList.add("making"); m.width = Math.round(L.w); m.height = Math.round(L.h); const y = m.getContext("2d"), k = img.naturalWidth ? img : halo; y.imageSmoothingEnabled = false; y.drawImage(k, 0, 0, m.width / 2, m.height); y.imageSmoothingEnabled = true; y.drawImage(k, m.width / 2, 0, m.width / 2, m.height); }
+    return c;
+  };
+
   if (photo) { img.alt = photo.alt; img.onload = () => L && tiles(); photo.again?.(img, photo.src); Promise.resolve(photo.when).then(() => { img.src = photo.src; img.decode?.().then(() => { if (L) tiles(); }, () => {}); }); } else her.remove();
   addEventListener("pointermove", e => { if (e.pointerType !== "touch") { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; } }, { passive: true });
   const hurry = () => { if (t > 1.2 && !ended && !document.body.classList.contains("burning")) speed = 5; }; root.addEventListener("wheel", hurry, { passive: true }); root.addEventListener("pointerdown", hurry); addEventListener("keydown", e => { if (/Arrow|Page|Space|Enter|End/.test(e.code)) hurry(); });
   lay(); whileVisible(root, tick);
-  return { resize: lay, begin() { if (ended || t >= 0) return; if (calm) { ended = true; rest(); done?.(); return; } t = 0; root.classList.add("building"); }, get ended() { return ended; } };
+  return { resize: lay, sample, begin() { if (ended || t >= 0) return; if (calm) { ended = true; rest(); done?.(); return; } t = 0; root.classList.add("building"); }, get ended() { return ended; } };
 };
 
 // Made by making/letters.html and letters.py: the outline of every letter in the headline, in thousandths of the letter size.
