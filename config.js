@@ -5,6 +5,7 @@ window.BDAY = {
   year: 2027,          // the birthday being celebrated
   month: 1, day: 8,
   from: "",            // your name. Leave empty to hide the sign-off.
+  sound: 1,            // the candles, the plates, the stamp: 1 = normal, 0.5 = softer, 0 = no sound at all
 
   // What the cake says when she tries to blow the candles out again.
   // The first one always comes first, then it works down the list.

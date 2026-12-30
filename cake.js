@@ -156,7 +156,7 @@ window.makeCake = async function ({ canvas, calm = false, grown = false, places,
   fit(); if (places) letterpress(); const dot = new Uint8Array(4);
   const finish = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot), least = async fn => { let m = 1e9; for (let i = 0; i < 5; i++) { const s = performance.now(); fn(); finish(); m = Math.min(m, performance.now() - s); if (i && m > 45) break; await pause(); } return m; }, refit = () => { fit(); if (places) letterpress(); };
   const keep = { ...A }; Object.assign(A, { age: .5, tau: .5, turn: .5, say: 0, pop: 1 }); scene(FB, 1); show(.3, 1, 1); for (let i = 0; i < 9; i++) born(5, 5, true); embers(.01, 1); live.length = 0; finish(); await pause();
-  let cost = 0, still = 0; for (let k = 0; k < 5; k++) { cost = await least(() => { scene(FB, 1); show(far * .42, 3, 1); }); if (cost < 9 || lowBest <= .7) break; if (cost > 30) { many = 6; lowBest = .7; } else if (many > 6) many = 6; else lowBest = Math.max(.7, low * .82); refit(); }
+  let cost = 0, still = 0; for (let k = 0; k < 5; k++) { cost = await least(() => { scene(FB, 1); show(far * .42, 3, 1); }); if (cost < 9 || lowBest <= .55 || lowBest <= .7 && cost < 13) break; if (lowBest <= .7) lowBest = .55; else if (cost > 30) { many = 6; lowBest = .7; } else if (many > 6) many = 6; else lowBest = Math.max(.7, low * .82); refit(); }
   Object.assign(A, keep); for (let k = 0; k < 4; k++) { still = await least(() => scene(null, 1)); if (still < 7 || best <= .75) break; best = still > 22 ? .75 : Math.max(.75, dpr * .82); refit(); }
   scene(null, 0);
 
@@ -173,12 +173,50 @@ window.makeCake = async function ({ canvas, calm = false, grown = false, places,
   return api;
 };
 
+/* one loudspeaker for the whole evening; it sleeps when nothing has been heard for a while */
+window.speaker = (() => {
+  let ac = null, rest = 0; const get = () => ac ??= new (window.AudioContext || window.webkitAudioContext)();
+  return { get, wake: () => { const a = get(); clearTimeout(rest); rest = setTimeout(() => a.suspend(), 30000); return a.state === "running" ? null : a.resume(); } };
+})();
+
 /* a breath, a party popper, then paper catching: made from noise, no sound files. The sound is mixed in advance, a little at a time. */
 window.burnSound = (hold = 3.5, spread = 3.3, breath = .62) => {
   let ac = null, buf = null; const sr = 32000, len = breath + hold + spread + .8, n = Math.floor(sr * len), d = new Float32Array(n); let i = 0, low = 0, pop = 0, tone = 0;
   const some = () => {
     const end = Math.min(n, i + 9000); for (; i < end; i++) { const t = i / sr, w = Math.random() * 2 - 1, b = Math.exp(-(((t - breath * .62) / .24) ** 2)) * .34, k = Math.min(1, Math.max(0, (t - breath - hold * .55) / 2)), f = k * Math.min(1, Math.max(0, (len - t) / 1.2)); low += (w - low) * .05; if (Math.random() < (4 * (t > breath) + 34 * f) / sr) { pop = .25 + Math.random() * .75; tone = .975 + Math.random() * .018; } pop *= tone; const z = t - breath - .33, bang = z > 0 && z < .5 ? (w * .5 + low * 5) * Math.exp(-z * 26) * .8 + w * .05 * Math.exp(-z * 7) : 0; d[i] = bang + low * b * 3 + low * f * .85 + w * pop * (.05 + .3 * f); }
-    if (i < n) setTimeout(some, 12); else try { ac = new (window.AudioContext || window.webkitAudioContext)(); buf = ac.createBuffer(1, n, sr); buf.copyToChannel(d, 0); } catch {}
+    if (i < n) setTimeout(some, 12); else try { ac = window.speaker.get(); buf = ac.createBuffer(1, n, sr); buf.copyToChannel(d, 0); } catch {}
   }; some();
-  return () => { if (!buf) return; try { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; g.gain.value = .5; s.connect(g).connect(ac.destination); ac.resume(); s.start(); s.onended = () => ac.suspend(); } catch {} };
+  return () => { if (!buf) return; try { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; g.gain.value = .5 * (window.BDAY?.sound ?? 1); s.connect(g).connect(ac.destination); window.speaker.wake()?.catch(() => {}); s.start(); } catch {} };
 };
+
+/* things that touch each other: a fork and china, a leaf bowl and wood, a stamp and paper. Each sound is a short knock, the tones it wakes in the material and a little of the room; made here, no sound files.
+   For each: how long the knock lasts (ms) | when it touches and how hard (ms, strength) | the tones (Hz, strength, seconds until silent) | loudness | rustle (strength, seconds) */
+window.touch = (() => {
+  const CHINA = [[620, .5, .12], [1510, .9, .15], [2690, 1, .12], [4160, .85, .09], [5930, .55, .06], [7900, .3, .04]], WOOD = [[165, .5, .08], [268, .55, .07], [412, .6, .065]], THINGS = {
+    plate: [1.0, [[0, .6], [31, 1], [54, .3]], [...WOOD, ...CHINA.slice(0, 5)], .21],
+    glass: [.8, [[0, .6], [29, 1], [47, .4]], [...WOOD, ...CHINA.slice(0, 4), [2380, .8, .2], [4310, .8, .15], [6900, .5, .1]], .18],
+    leaf: [1.9, [[0, .7], [26, 1]], [[142, .5, .08], [231, .7, .07], [373, .8, .055], [640, .6, .04], [980, .25, .03]], .2, [.10, .07]],
+    tray: [.6, [[0, .7], [24, 1], [43, .35]], [...WOOD, [483, .5, .42], [872, .6, .5], [1356, .6, .46], [1984, .55, .4], [2710, .5, .32], [3630, .4, .25], [4720, .3, .18]], .072],
+    bowl: [.5, [[0, 1], [22, .4]], [[240, .8, .06], [390, .7, .05], [1480, .7, .26], [3950, .8, .18], [7200, .4, .1]], .09],
+    jug: [.7, [[0, 1], [27, .45]], [[190, 1, .07], [331, .9, .06], [1120, .7, .2], [2680, .7, .16], [4700, .45, .1]], .10],
+    fork: [.18, [[0, 1], [6, .55], [15, .4]], CHINA, .027],
+    spoon: [.16, [[0, 1], [28, .35]], [[1750, .7, .2], [4100, 1, .15], [7100, .6, .1], [10400, .3, .06]], .037],
+    nut: [.25, [[0, 1]], [[2690, .8, .05], [4160, 1, .045], [5930, .8, .035], [7900, .5, .03]], .035],
+    stamp: [1.3, [[0, 1], [15, .3]], [[131, .5, .09], [214, .6, .08], [345, 1, .07], [561, 1, .055], [985, .7, .04], [1750, .4, .025]], .19, [.05, .03]]
+  }, still = matchMedia("(prefers-reduced-motion: reduce)").matches, all = window.BDAY?.sound ?? 1, made = {}, making = {};
+  /* mixed before it is needed and in small steps, so that no picture comes late because of it */
+  const mix = k => making[k] ??= (async () => {
+    const ac = window.speaker.get(); let t = performance.now(); const pause = async () => { if (performance.now() - t > 3) { await new Promise(r => setTimeout(r, 12)); t = performance.now(); } };
+    const [ms, hits, tones, , hiss] = THINGS[k], sr = ac.sampleRate, n = sr * .7 | 0, e = new Float32Array(n), d = new Float32Array(n), L = Math.max(3, sr * ms / 1000 | 0);
+    for (const [t, v] of hits) for (let i = 0, o = sr * t / 1000 | 0; i < L; i++) e[o + i] += v * Math.sin(Math.PI * (i + .5) / L) ** 2 * (.6 + Math.random() * .8) * 2 / L;
+    /* nothing real is perfectly round: each tone comes as two that lie close together, with a weaker neighbour */
+    for (const [f, v, s] of tones.flatMap(([f, v, s]) => [[f, v * .62, s], [f * (1.005 + Math.random() * .009), v * .5, s * .8], [f * (1.27 + Math.random() * .09), v * .3, s * .6]])) { const w = 2 * Math.PI * f / sr, r = Math.exp(-6.9 / (s * sr)), c = 2 * r * Math.cos(w), q = r * r, g = v * Math.sin(w); let a = 0, b = 0; for (let i = 0; i < n; i++) { const y = c * a - q * b + e[i] * g; b = a; a = y; d[i] += y; } await pause(); }
+    if (hiss) { let l = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; l += (w - l) * .3; d[i] += (w - l) * hiss[0] * Math.exp(-i / sr / hiss[1] * 3) * (.4 + .6 * Math.random()); } }
+    const wall = new Float32Array(n); let l = 0; for (let i = 0; i < n; i++) { l += (d[i] - l) * .35; wall[i] = l; } await pause(); for (const [s, v] of [[.0073, .22], [.0131, .18], [.0197, .14], [.0311, .10], [.0473, .06]]) for (let i = n - 1, o = s * sr | 0; i >= o; i--) d[i] += wall[i - o] * v;
+    for (let i = 0, m = sr * .05 | 0; i < m; i++) d[n - 1 - i] *= i / m;
+    const b = ac.createBuffer(1, n, sr); b.copyToChannel(d, 0); made[k] = b;
+  })().catch(() => {});
+  const touch = (k, v = 1) => { if (still || !all) return; if (!made[k]) { mix(k); return; } try { const ac = window.speaker.get(), go = () => { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = made[k]; s.playbackRate.value = .97 + Math.random() * .06; g.gain.value = all * THINGS[k][3] * v * (.85 + Math.random() * .3); s.connect(g).connect(ac.destination); s.start(); }, t = performance.now(), late = window.speaker.wake(); late ? late.then(() => { if (performance.now() - t < 150) go(); }).catch(() => {}) : go(); } catch {} };
+  touch.ready = async (...l) => { if (still || !all) return; try { window.speaker.wake()?.catch(() => {}); } catch { return; } for (const k of l) if (!made[k]) await mix(k); };
+  return Object.assign(touch, { things: THINGS });
+})();

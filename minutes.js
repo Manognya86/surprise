@@ -44,19 +44,18 @@ window.makeMinutes = ({ paper, calm, votes, v }) => {
   };
 
   /* ---- the stamp ---- */
-  const thud = A => { if (!A) return; try { const t = A.currentTime + .004, n = A.sampleRate * .16 | 0, b = A.createBuffer(1, n, A.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) { const s = i / A.sampleRate; d[i] = (Math.random() * 2 - 1) * Math.exp(-s * 70) * .5 + Math.sin(TAU * (92 - 180 * s) * s) * Math.exp(-s * 34) * .7; } const s = A.createBufferSource(), f = A.createBiquadFilter(), g = A.createGain(); s.buffer = b; f.type = "lowpass"; f.frequency.value = 620; g.gain.value = .32; s.connect(f).connect(g).connect(A.destination); s.start(t); s.onended = () => A.close(); } catch {} }, TAU = Math.PI * 2;
-  const stamp = async sound => {
+  const stamp = async () => {
     const H = hands.stamp, where = () => [print.offsetLeft + print.offsetWidth / 2, print.offsetTop + print.offsetHeight / 2], [x, y] = where(); await come(H, x + 7, y + 6, .5, LEAN); await during(110, p => put(H, mix(x + 7, x, ease(p)), mix(y + 6, y, ease(p)), .5, LEAN));
-    await during(150, p => put(H, x, y, .5 * (1 - p * p), LEAN)); paper.classList.add("carried"); verdict.textContent = votes[0]; thud(sound); await during(190, p => put(H, x, y, -.05 * Math.sin(Math.PI * p), LEAN)); await during(230, p => put(H, x + 2 * p, y + p, .55 * p * p * (3 - 2 * p), LEAN)); await go(H);
+    await during(150, p => put(H, x, y, .5 * (1 - p * p), LEAN)); paper.classList.add("carried"); verdict.textContent = votes[0]; window.touch?.("stamp"); await during(190, p => put(H, x, y, -.05 * Math.sin(Math.PI * p), LEAN)); await during(230, p => put(H, x + 2 * p, y + p, .55 * p * p * (3 - 2 * p), LEAN)); await go(H);
   };
-  const work = async sound => {
+  const work = async () => {
     if (busy) return; busy = true; await Promise.race([load(), sleep(1200)]);
     while (todo.length) {
-      if (calm || !hands) { for (const s of todo.splice(0)) { tally.append(line(s)); noted(s.i); if (!s.i) { paper.classList.add("carried"); verdict.textContent = votes[0]; } } sound?.close(); break; }
-      const first = !todo[0].i; await write(); if (first) await stamp(sound);
+      if (calm || !hands) { for (const s of todo.splice(0)) { tally.append(line(s)); noted(s.i); if (!s.i) { paper.classList.add("carried"); verdict.textContent = votes[0]; } } break; }
+      const first = !todo[0].i; await write(); if (first) await stamp();
     }
     busy = false; if (todo.length) work();
   };
-  btn.onclick = () => { const i = ayes++; if (i >= MAX) { verdict.textContent = votes[votes.length - 1]; return; } todo.push(stroke(i)); let A = null; if (!i && !calm) try { A = new (window.AudioContext || window.webkitAudioContext)(); } catch {} work(A); };
+  btn.onclick = () => { const i = ayes++; if (i >= MAX) { verdict.textContent = votes[votes.length - 1]; return; } todo.push(stroke(i)); if (!i) window.touch?.ready("stamp"); work(); };
   return { load, state: () => ({ ayes, busy, waiting: todo.length, hands: !!hands }) };
 };

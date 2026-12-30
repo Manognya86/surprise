@@ -5,14 +5,17 @@ const C = window.BDAY, AGE = C.year - C.born, PHOTOS = window.PHOTOS || [];
 const CALM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const TAU = Math.PI * 2, rand = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+/* two short sentences: a line may end between them, but not in the middle of the second one */
+const spoken = window.spoken = (e, s) => { e.textContent = ""; for (const p of s.match(/[^.!?]+[.!?]*/g) || []) { const w = document.createElement("span"); w.className = "said"; w.textContent = p.trim(); if (e.firstChild) e.append(" "); e.append(w); } };
 const DPR = Math.min(devicePixelRatio || 1, 2);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 
 /* run fn(dt, t) every frame, only while the element is on screen, until it returns false. One bad frame never stops the evening; if a whole second goes wrong, the simple version takes over.
+   The two pixels: a page that only touches the edge of the window from outside also counts as "on the screen". The buttons lead exactly there, and the page left behind would go on being painted, unseen, until the graphics chip is buried in work.
    A single late picture is not made up for (that would be a jump). On a computer that is always late, everything moves in larger steps, at its real speed, never in slow motion. */
 function whileVisible(node, fn, giveUp) {
   let on = false, last = 0, bad = 0; const took = [.016, .016, .016, .016, .016];
-  const watch = new IntersectionObserver(l => { const e = l[l.length - 1]; if (e.isIntersecting && !on) { on = true; last = performance.now(); requestAnimationFrame(tick); } else if (!e.isIntersecting) on = false; }), stop = () => { on = false; watch.disconnect(); };
+  const watch = new IntersectionObserver(l => { const e = l[l.length - 1]; if (e.isIntersecting && !on) { on = true; last = performance.now(); requestAnimationFrame(tick); } else if (!e.isIntersecting) on = false; }, { rootMargin: "-2px 0px" }), stop = () => { on = false; watch.disconnect(); };
   const tick = t => { if (!on) return; const real = clamp((t - last) / 1000, .001, .25); last = t; took.shift(); took.push(real); const usual = (took.reduce((a, b) => a + b) - Math.max(...took)) / 4, dt = Math.min(real, Math.max(.034, usual)); try { if (fn(dt, t / 1000) === false) return stop(); bad = 0; } catch (e) { if (!bad++) console.warn(e); if (bad > 60) { stop(); giveUp?.(e); return; } } requestAnimationFrame(tick); };
   watch.observe(node);
 }
@@ -22,11 +25,14 @@ function revive(canvas, again, plain = () => {}) {
   canvas.addEventListener("webglcontextrestored", here(() => { canvas.style.opacity = ""; clearTimeout(timer); n++ < 4 ? again() : plain(); }));
 }
 
+/* a grain finer than the eye can see: with it the dark backgrounds fade evenly, without it they fade in rings */
+{ const n = 128, c = el("canvas"); c.width = c.height = n; const x = c.getContext("2d"), d = x.createImageData(n, n); for (let i = 0; i < d.data.length; i += 4) { d.data[i] = d.data[i + 1] = d.data[i + 2] = 255; d.data[i + 3] = Math.random() * 3 | 0; } x.putImageData(d, 0, 0); const s = document.documentElement.style; s.setProperty("--grain", `url(${c.toDataURL()})`); s.setProperty("--grains", n / (devicePixelRatio || 1) + "px"); }
+
 /* ---------- words ---------- */
 const longDate = (y, d) => new Date(y, C.month - 1, d).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 $$(".js-date").forEach(e => e.textContent = longDate(C.year, C.day));
 $$(".js-n").forEach(e => e.textContent = AGE); $$(".js-prev").forEach(e => e.textContent = AGE - 1); $$(".js-name").forEach(e => e.textContent = C.name);
-$("#closing").textContent = C.closing; if (C.from) $("#from").textContent = `Love, ${C.from}`; else $("#from").remove();
+spoken($("#closing"), C.closing); if (C.from) $("#from").textContent = `Love, ${C.from}`; else $("#from").remove();
 
 /* ---------- photos ---------- */
 /* first the cake, with the whole line to itself; every other picture comes after it, in the order in which she will see them */
@@ -42,7 +48,7 @@ photo($("#podium"), 4, `${C.name} in a black sari and medal, speaking at a podiu
 /* ---------- minutes of the meeting ---------- */
 {
   for (const [k, v] of C.minutes) $("#items").append(el("dt", k), el("dd", v));
-  const m = window.minutes = window.makeMinutes({ paper: $("#paper"), calm: CALM, votes: C.votes, v: 71 }); if (!CALM) new IntersectionObserver(([e], o) => { if (!e.isIntersecting) return; o.disconnect(); calmly(m.load); }, { rootMargin: "120% 0px" }).observe($("#minutes"));
+  const m = window.minutes = window.makeMinutes?.({ paper: $("#paper"), calm: CALM, votes: C.votes, v: 71 }); if (!m) $("#aye").onclick = () => { $("#paper").classList.add("carried"); $("#verdict").textContent = C.votes[0]; }; else if (!CALM) new IntersectionObserver(([e], o) => { if (!e.isIntersecting) return; o.disconnect(); calmly(m.load); }, { rootMargin: "120% 0px" }).observe($("#minutes"));
 }
 
 /* ---------- the serious part: words light up as she scrolls ---------- */
@@ -116,10 +122,10 @@ if (!CALM) {
   });
 }
 
-/* ---------- heavy things wait until nothing is burning or being built ---------- */
-const waiting = []; let quiet = false, working = false;
-const calmly = fn => { waiting.push(fn); next(); };
-const next = () => { if (!quiet || working || !waiting.length) return; working = true; const go = async () => { try { await waiting.shift()(); } catch (e) { console.warn(e); } working = false; next(); }; window.requestIdleCallback ? requestIdleCallback(go, { timeout: 1200 }) : setTimeout(go, 200); };
+/* ---------- heavy things wait until nothing is burning or being built. Only the table is laid in very small steps: it may begin as soon as the fire is out, so that it is ready when she says yes (on a computer with two cores it waits, too) ---------- */
+const waiting = []; let quiet = false, working = false, opened = false;
+const calmly = (fn, soon) => { if (soon) waiting.unshift(Object.assign(fn, { soon })); else waiting.push(fn); next(); };
+const next = () => { if (working || !waiting.length || !(quiet || opened && waiting[0].soon)) return; working = true; const go = async () => { try { await waiting.shift()(); } catch (e) { console.warn(e); } working = false; next(); }; window.requestIdleCallback ? requestIdleCallback(go, { timeout: 1200 }) : setTimeout(go, 200); };
 
 /* ---------- the birthday page ---------- */
 const hello = window.makeHello({ root: $("#hello"), calm: CALM, whileVisible, photo: PHOTOS[1] && { src: PHOTOS[1].src, when: cakeIn, again, alt: `${C.name}, laughing, in a red silk sari` }, done: () => { quiet = true; next(); } });
@@ -155,7 +161,7 @@ const unseen = async () => {
   try { w.append(hello.sample()); } catch (e) { console.warn(e); } $("main").append(w); await sleep(320); w.remove();
 };
 async function party() {
-  const box = $("#cake"), title = $("#cakeTitle"), sub = $("#cakeSub"), btn = $("#blow"), open = $("#open"), page = document.body.classList, sound = CALM ? () => {} : window.burnSound(), GONE = [`There goes ${AGE - 1}`, ""], NEW = [`Hello, ${AGE}`, "Wish received. No take-backs."];
+  const box = $("#cake"), title = $("#cakeTitle"), sub = $("#cakeSub"), btn = $("#blow"), open = $("#open"), page = document.body.classList, sound = !CALM && C.sound !== 0 && window.burnSound?.() || (() => {}), GONE = [`There goes ${AGE - 1}`, ""], NEW = [`Hello, ${AGE}`, "Wish received. No take-backs."];
   let grown = !!store.get(), busy = false, puffing = false, puff = 0, tries = 0, cake = null;
   const say = (a, b = "") => { title.textContent = a; sub.textContent = b; title.classList.remove("swap"); void title.offsetWidth; title.classList.add("swap"); };
   const older = () => { btn.className = "link"; btn.textContent = "Blow again"; open.hidden = false; };
@@ -166,7 +172,7 @@ async function party() {
     busy = true; grown = true; store.set();
     if (cake && !CALM && !cake.lost) { page.replace("gate", "burning"); await cake.burn({ turning, open: () => hello.begin() }); }
     else { say(...(turning ? GONE : NEW)); const A = cake?.A || {}; A.live = A.fire = 0; if (!cake) plainly(); await sleep(CALM ? 900 : 700); $("#flat").textContent = AGE; A.turn = 1; if (turning) { say(...NEW); await sleep(1100); } box.classList.add("fade"); await sleep(CALM ? 0 : 1000); }
-    page.remove("burning", "gate"); box.classList.remove("blowing", "fade"); scrollTo(0, $("#hello").offsetTop); hello.begin(); [title.textContent, sub.textContent] = NEW; cake?.relight(); older(); open.textContent = "Keep going"; puff = 0; busy = false;
+    page.remove("burning", "gate"); box.classList.remove("blowing", "fade"); scrollTo(0, $("#hello").offsetTop); hello.begin(); [title.textContent, sub.textContent] = NEW; if (cake && !cake.lost) { cake.relight(); cake.frame(.016, performance.now() / 1000); } older(); open.textContent = "Keep going"; puff = 0; busy = false; opened = true; next();
   };
   const oops = () => { say(C.oops[Math.min(tries, C.oops.length - 1)], tries ? "" : "The candles were only being polite."); tries++; };
   const start = () => { if (busy || puffing || !page.contains("gate") && scrollY > innerHeight * .5) return; if (!box.classList.contains("ready")) return; puffing = true; if (!grown) { box.classList.add("blowing"); sound(); } };
@@ -194,7 +200,7 @@ async function ahead() {
   const turn = f => ["room", "candle", "depth", "tools", "hand", "chicken", "biryani", "dessert", "bill"].findIndex(k => f.includes(k)), PICTURES = "photos";
   for (const u of [...[...(D?.files || [])].sort((a, b) => turn(a) - turn(b)).map(f => `scenes/${f}?v=${D.v}`), PICTURES, "scenes/desk.avif?v=71", ...["write.avif", "stamp.avif", "shade.avif", "ink.webp"].map(n => `scenes/desk-${n}?v=71`), ...film.map(f => `scenes/vara-${f}?v=${V.v}`)]) { if (u === PICTURES) { later.forEach(f => f()); continue; } try { await sip(u); } catch {} }
 }
-party().then(ahead); calmly(async () => { const root = $("#menu"), words = () => { root.classList.add("still"); ["course", "dish", "dishLine"].forEach((id, i) => $("#" + id).textContent = C.bill[i]); }, cook = async (first = 0) => { try { window.dinner = await window.makeDinner({ root, C, calm: CALM, whileVisible, first }); } catch (e) { console.warn("Dinner without the table:", e); words(); } };
+party().then(ahead); calmly(async () => { const root = $("#menu"), words = () => { root.classList.add("still"); ["course", "dish"].forEach((id, i) => $("#" + id).textContent = C.bill[i]); spoken($("#dishLine"), C.bill[2]); }, cook = async (first = 0) => { try { window.dinner = await window.makeDinner({ root, C, calm: CALM, whileVisible, first }); } catch (e) { console.warn("Dinner without the table:", e); words(); } };
   seen(root).then(() => sleep(20000)).then(() => { if (!root.classList.contains("set") && !root.classList.contains("still")) { console.warn("Dinner is late"); words(); } });      /* if the food never comes she can still go on; it is served as soon as it is there */
-  revive($("#table"), () => calmly(() => cook(window.dinner?.state().n || 0)), words); await cook(); });
+  revive($("#table"), () => calmly(() => cook(window.dinner?.state().n || 0)), words); await cook(); }, (navigator.hardwareConcurrency || 4) > 3);
 })();
