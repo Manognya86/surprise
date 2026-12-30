@@ -22,6 +22,12 @@
 { let n = 9, lost = false; try { n = +sessionStorage.again || 0; } catch {}
 addEventListener("error", e => { const t = e.target; if (lost || n > 4 || !/^(SCRIPT|LINK)$/.test(t.tagName) || new URL(t.src || t.href).host !== location.host) return; lost = true; sessionStorage.again = n + 1; setTimeout(() => { if (document.querySelector(".gate #cake:not(.blowing)")) location.reload(); }, 300 + 1200 * n); }, true);
 addEventListener("load", () => { if (!lost) try { sessionStorage.removeItem("again"); } catch {} }); }</script>
+<script>/* GitHub lets every browser keep this page for ten minutes. So it asks at the start, and when she comes back to it, whether something newer is online. If so it fetches that and starts again, but only while nothing has begun */
+{ const mine = Date.parse(document.lastModified), look = async () => { try {
+  const r = await fetch(location.pathname, { cache: "no-cache" }), theirs = Date.parse(r.headers.get("last-modified")); if (!(theirs - mine > 2e4) || sessionStorage.fresh === String(theirs)) return;
+  await Promise.all([...(await r.text()).matchAll(/="([\w./-]+\.(?:js|css)\?v=\d+)"/g)].map(m => fetch(m[1], { cache: "no-cache" }))); if (document.querySelector("body:not(.gate),#cake.blowing")) return;
+  sessionStorage.fresh = theirs; location.reload(); } catch {} };
+look(); addEventListener("visibilitychange", () => { if (!document.hidden) look(); }); }</script>
 <script>/* the pictures of the cake start their way at once, together with the words */
 window.SOON = {}; for (const k of ["room", "bulbs", "flame", "depth", "turn"]) { const u = `scenes/cake-${innerWidth / innerHeight < .85 ? "tall" : "wide"}-${k}.avif?v=71`; (SOON[u] = fetch(u)).catch(() => {}); }</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
